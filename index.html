@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>반도체 산화 공정 시뮬레이터 (몰 개념 활용)</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbit&family=Space+Grotesk:wght@300;400;600&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <div class="logo">
+                <span class="pulse-dot"></span>
+                <h1>OXIDATION SIMULATOR</h1>
+                <span class="badge">V1.0</span>
+            </div>
+            <p class="subtitle">몰(Mole) 기반 반도체 산화 공정 & 한계 반응물 탐구</p>
+            <div class="actions">
+                <button id="theoryBtn" class="btn btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    이론 학습
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="grid-layout">
+            
+            <!-- LEFT PANEL: CONTROLLER -->
+            <section class="panel control-panel">
+                <div class="panel-header">
+                    <h2><span class="icon">⚙️</span> PARAMETER SETUP</h2>
+                    <span class="panel-subtitle">독립변인 제어 장치</span>
+                </div>
+                <div class="panel-body">
+                    <!-- Oxidation Type Select -->
+                    <div class="control-group">
+                        <label class="control-label">
+                            1. 산화 공정 방식 선택
+                            <button class="help-btn" data-tip="oxType" title="자세히 보기">?</button>
+                        </label>
+                        <div class="radio-tile-group">
+                            <div class="input-container">
+                                <input id="dryOx" type="radio" name="oxType" value="dry" checked>
+                                <div class="radio-tile">
+                                    <div class="icon">🔥</div>
+                                    <label for="dryOx">건식 산화 (Dry O₂)</label>
+                                </div>
+                            </div>
+                            <div class="input-container">
+                                <input id="wetOx" type="radio" name="oxType" value="wet">
+                                <div class="radio-tile">
+                                    <div class="icon">💧</div>
+                                    <label for="wetOx">습식 산화 (Wet H₂O)</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gas Mole Input -->
+                    <div class="control-group">
+                        <div class="control-header">
+                            <label for="gasMole" class="control-label">
+                                2. 가스 주입량 (몰 수)
+                                <button class="help-btn" data-tip="gas" title="자세히 보기">?</button>
+                            </label>
+                            <span id="gasMoleVal" class="value-display">2.0 mol</span>
+                        </div>
+                        <input type="range" id="gasMole" min="0.2" max="6.0" step="0.2" value="2.0">
+                        <div class="range-labels">
+                            <span>0.2 mol (과소)</span>
+                            <span>6.0 mol (과량)</span>
+                        </div>
+                    </div>
+
+                    <!-- Temperature Input -->
+                    <div class="control-group">
+                        <div class="control-header">
+                            <label for="temp" class="control-label">
+                                3. 공정 온도 (T)
+                                <button class="help-btn" data-tip="temp" title="자세히 보기">?</button>
+                            </label>
+                            <span id="tempVal" class="value-display text-cyan">1000 °C</span>
+                        </div>
+                        <input type="range" id="temp" min="800" max="1200" step="50" value="1000">
+                        <div class="range-labels">
+                            <span>800 °C</span>
+                            <span>1200 °C</span>
+                        </div>
+                    </div>
+
+                    <!-- Time Input -->
+                    <div class="control-group">
+                        <div class="control-header">
+                            <label for="time" class="control-label">
+                                4. 공정 시간 (t)
+                                <button class="help-btn" data-tip="time" title="자세히 보기">?</button>
+                            </label>
+                            <span id="timeVal" class="value-display text-amber">60 min</span>
+                        </div>
+                        <input type="range" id="time" min="10" max="180" step="5" value="60">
+                        <div class="range-labels">
+                            <span>10 min</span>
+                            <span>180 min</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="button-group">
+                        <button id="startBtn" class="btn btn-primary btn-glow">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                            공정 개시 (Run)
+                        </button>
+                        <button id="resetBtn" class="btn btn-danger">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            초기화
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MIDDLE AREA: ANIMATION & STOICHIOMETRY -->
+            <div class="center-column">
+                
+                <!-- CHAMBER ANIMATION PANEL -->
+                <section class="panel visual-panel">
+                    <div class="panel-header">
+                        <h2><span class="icon">🔬</span> PROCESS CHAMBER VIEW</h2>
+                        <div class="chamber-status" id="chamberStatus">IDLE</div>
+                    </div>
+                    <div class="panel-body canvas-container">
+                        <canvas id="chamberCanvas"></canvas>
+                        
+                        <!-- Wafer Mole Gauge -->
+                        <div class="wafer-label">
+                            Silicon Wafer (초기 Si 존재량: <span class="text-neon" id="initSiVal">2.0</span> mol)
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STOICHIOMETRY PANEL -->
+                <section class="panel dashboard-panel">
+                    <div class="panel-header">
+                        <h2><span class="icon">🧪</span> STOICHIOMETRY DASHBOARD</h2>
+                        <span class="panel-subtitle">화학 반응 양론 및 한계 반응물 분석</span>
+                    </div>
+                    <div class="panel-body">
+                        <!-- Chemical Formula Display -->
+                        <div class="formula-box">
+                            <div class="formula-title">실시간 화학 반응식</div>
+                            <div class="formula-content" id="chemicalFormula">
+                                Si + O₂ &rarr; SiO₂
+                            </div>
+                        </div>
+
+                        <!-- Mole Table Grid -->
+                        <div class="mole-table">
+                            <div class="table-header">구분</div>
+                            <div class="table-header text-neon">Si (Wafer)</div>
+                            <div class="table-header text-cyan" id="gasNameCol">O₂ (Gas)</div>
+                            <div class="table-header text-purple">SiO₂ (산화막)</div>
+
+                            <div class="table-label">반응 전 (Initial)</div>
+                            <div class="table-value" id="t1Si">2.00 mol</div>
+                            <div class="table-value" id="t1Gas">2.00 mol</div>
+                            <div class="table-value" id="t1Sio">0.00 mol</div>
+
+                            <div class="table-label">반응량 (Reacted)</div>
+                            <div class="table-value text-red" id="t2Si">-0.00 mol</div>
+                            <div class="table-value text-red" id="t2Gas">-0.00 mol</div>
+                            <div class="table-value text-neon" id="t2Sio">+0.00 mol</div>
+
+                            <div class="table-label border-double">반응 후 (Final)</div>
+                            <div class="table-value border-double font-bold" id="t3Si">2.00 mol</div>
+                            <div class="table-value border-double font-bold" id="t3Gas">2.00 mol</div>
+                            <div class="table-value border-double font-bold" id="t3Sio">0.00 mol</div>
+                        </div>
+
+                        <!-- Limiting Reactant Result Card -->
+                        <div class="result-card" id="reactantCard">
+                            <div class="result-icon" id="resultIcon">💡</div>
+                            <div class="result-text">
+                                <span class="result-title">한계 반응물 분석 대기 중</span>
+                                <span class="result-desc">공정을 시작하여 한계 반응물을 확인하세요.</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT PANEL: GRAPH & METRICS -->
+            <section class="panel graph-panel">
+                <div class="panel-header">
+                    <h2><span class="icon">📈</span> GROWTH PROFILE</h2>
+                    <span class="panel-subtitle">산화막 두께 실시간 모니터링</span>
+                </div>
+                <div class="panel-body">
+                    <!-- Gauge Grid -->
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <span class="metric-title">최종 산화막 두께</span>
+                            <span class="metric-value text-purple" id="finalThick">0.00 nm</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">가스 반응 효율</span>
+                            <span class="metric-value text-neon" id="gasEff">0.0 %</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">에너지 사용량</span>
+                            <span class="metric-value text-cyan" id="energyUsed">0.0 kWh</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">공정 예상 비용</span>
+                            <span class="metric-value text-amber" id="processCost">0 원</span>
+                        </div>
+                    </div>
+
+                    <!-- Realtime Chart Canvas -->
+                    <div class="chart-container">
+                        <canvas id="chartCanvas"></canvas>
+                    </div>
+
+                    <!-- Learning & Analysis Box -->
+                    <div class="learning-box">
+                        <h3><span class="icon">📘</span> 탐구 챌린지 미션</h3>
+                        <p id="missionText">미션: O₂ 2.0 mol과 Si 2.0 mol이 반응하면 어떤 것이 한계 반응물일까요? 공정을 실행하여 알아보세요!</p>
+                        <button id="nextMissionBtn" class="btn btn-secondary btn-sm">다음 미션 받기</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- THEORY MODAL -->
+    <div class="modal-overlay" id="theoryModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>반도체 산화 공정 & 몰 개념 이론 가이드</h2>
+                <button class="close-btn" id="closeTheoryBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <h3>1. 반도체 산화 공정(Oxidation)이란?</h3>
+                <p>고온(800~1200°C) 상태의 챔버 안에서 실리콘(Si) Wafer 표면에 산소(O₂)나 수증기(H₂O) 가스를 불어넣어 절연체 역할을 하는 이산화실리콘(SiO₂) 산화막을 형성하는 필수적인 공정입니다.</p>
+                
+                <h3>2. 건식 산화 vs 습식 산화</h3>
+                <ul>
+                    <li><strong>건식 산화 (Dry Oxidation)</strong>: 
+                        <br>반응식: <code>Si + O₂ &rarr; SiO₂</code> (몰비 1:1:1)
+                        <br>산화막의 질이 매우 우수하나 두께 성장 속도가 느립니다.
+                    </li>
+                    <li><strong>습식 산화 (Wet Oxidation)</strong>: 
+                        <br>반응식: <code>Si + 2H₂O &rarr; SiO₂ + 2H₂</code> (몰비 1:2:1)
+                        <br>수증기를 활용하며 두께 성장 속도가 빠르지만 산화막 내 결함이 비교적 많습니다.
+                    </li>
+                </ul>
+
+                <h3>3. 화학양론과 한계 반응물 (Limiting Reactant)</h3>
+                <p>반응 시 화학양론적 비율에 비해 공급량이 가장 부족하여 <strong>화학 반응의 최종 한계를 결정하고 완전히 소모되는 물질</strong>을 한계 반응물이라고 합니다. 본 시뮬레이션에서는 실리콘 웨이퍼 표면의 Si 분자(2.00 mol 고정)와 사용자가 주입하는 O₂/H₂O 가스의 양에 따라 어느 쪽이 한계 반응물인지 계산되어 반응 한계가 결정됩니다.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PARAMETER TIP MODAL -->
+    <div class="modal-overlay" id="tipModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="tipModalTitle">변인 설명</h2>
+                <button class="close-btn" id="closeTipBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="tipModalBody">
+                <!-- Javascript will inject content here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
